@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "CustomerSupport",
+    "slug": "customer-support-app",
+    "version": "1.0.0",
+    "scheme": "customersupport",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.yourcompany.customersupport",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.yourcompany.customersupport"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2563EB",
+          "sounds": [],
+          "mode": "production"
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      }
+    }
+  }
+}
