@@ -2,11 +2,8 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Bedrock API キー（短期・長期どちらでも可）
-    bedrock_api_key: str
-    #aws_access_key_id: str
-    #aws_secret_access_key: str
-
+    # 認証情報は boto3 の標準チェーンで解決する
+    # （ローカル: ~/.aws/credentials, 本番: IAM ロール）
     aws_region: str = "ap-northeast-1"
     bedrock_model_id: str = "jp.anthropic.claude-sonnet-4-5-20250929-v1:0"
     port: int = 3000

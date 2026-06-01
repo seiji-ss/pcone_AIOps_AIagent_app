@@ -7,15 +7,13 @@ from app.backend.core.config import settings
 
 router = APIRouter()
 
-# ローカル開発向け: .env のキーを boto3 に明示的に渡す
-# 本番環境（EC2/ECS/Lambda）では aws_access_key_id / aws_secret_access_key を
-# .env から削除するだけで IAM ロールに自動切り替わります
+# 認証情報は boto3 の標準クレデンシャルチェーンで解決する
+#   ローカル開発: ~/.aws/credentials（aws configure）
+#   本番環境（EC2/ECS/Lambda）: IAM ロール
+# どちらもコード変更なしで自動的に切り替わる
 bedrock = boto3.client(
     service_name="bedrock-runtime",
     region_name=settings.aws_region,
-    #aws_access_key_id=settings.aws_access_key_id,
-    #aws_secret_access_key=settings.aws_secret_access_key,
-    aws_session_token=settings.bedrock_api_key,
 )
 
 MODEL_ID = settings.bedrock_model_id
