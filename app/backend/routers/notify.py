@@ -2,9 +2,13 @@ from fastapi import APIRouter, HTTPException
 from app.backend.models.schemas import NotifyRequest, NotifyResponse
 from app.backend.services.push_service import send_push_notification
 import time
+from collections import deque
+from datetime import datetime
 
 router = APIRouter()
 
+ 
+_queue: deque = deque(maxlen=50)
 
 @router.post("", response_model=NotifyResponse)
 async def notify(request: NotifyRequest) -> NotifyResponse:
@@ -21,6 +25,15 @@ async def notify(request: NotifyRequest) -> NotifyResponse:
         "email_body": "メール本文全文..."
     }
     """
+    _queue.append({
+        "id": f"INC-{int(time.time() * 1000)}",
+        "title": request.title,
+        "body": request.body,
+        "severity": request.severity or "normal",
+        "emailBody": request.email_body or request.body,
+        "receivedAt": datetime.now().isoformat(),
+    })
+
     try:
         result = await send_push_notification(
             title=request.title,
@@ -37,3 +50,8 @@ async def notify(request: NotifyRequest) -> NotifyResponse:
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+@router.get("/pending")
+async def get_pending():
+    items = list(_queue)
+    _queue.clear()
+    return {"notifications": items}
