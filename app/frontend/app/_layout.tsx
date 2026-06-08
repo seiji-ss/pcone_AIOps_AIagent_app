@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { registerForPushNotifications, parseNotificationData } from '../services/notificationService';
 import { IncidentNotification } from '../types';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 // グローバルな通知ストア（シンプルな実装）
 export const notificationStore: {
   notifications: IncidentNotification[];
@@ -44,21 +43,9 @@ export default function RootLayout() {
   const responseListener = useRef<Subscription>();
 
   useEffect(() => {
-    // Push通知の権限取得 & トークン登録
+    // Push通知の権限取得 & APNsデバイストークン登録
+    // （配信はバックエンド→APNs→端末のリモートPush。ポーリングは不要）
     registerForPushNotifications();
-      
-    const polling = setInterval(async () => {
-        try {
-            const res = await fetch(`${API_URL}/api/notify/pending`);
-            const data = await res.json();
-            for (const notif of data.notifications ?? []) {
-                await Notifications.scheduleNotificationAsync({
-                    content: { title: notif.title, body: notif.body, data: notif },
-                    trigger: null, // 即時表示
-                });
-            }
-        } catch (_) {}
-    }, 5000);
 
     // 通知受信時（フォアグラウンド）
     notificationListener.current = Notifications.addNotificationReceivedListener(
@@ -95,7 +82,6 @@ export default function RootLayout() {
     notificationStore.listeners.push(unsubscribe);
 
     return () => {
-      clearInterval(polling);
       notificationListener.current?.remove();
       responseListener.current?.remove();
       notificationStore.listeners = notificationStore.listeners.filter(

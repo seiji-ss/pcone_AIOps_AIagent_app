@@ -1,21 +1,40 @@
-import httpx
-import time
+"""
+デバイストークンの管理と Push 配信のエントリポイント。
+
+配信は APNs（Apple Push Notification service）へ直接行う（apns_service 経由）。
+ここではトークンストアの管理と、配信結果の集計のみを担当する。
+"""
+import re
 from dataclasses import dataclass, field
 
-EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+from app.backend.services.apns_service import send_to_tokens
 
 # インメモリのデバイストークンストア
 # 本番環境では DB（DynamoDB / PostgreSQL 等）に置き換えてください
 _device_tokens: set[str] = set()
 
+# APNs のデバイストークンは 64桁（=32バイト）の16進文字列が基本。
+# 将来トークン長が変わる可能性に備え、16進であることと最低長のみ検証する。
+_HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{64,}$")
 
-def register_token(token: str) -> None:
-    """Expo Push Token をストアに登録する"""
-    if token.startswith("ExponentPushToken["):
-        _device_tokens.add(token)
-        print(f"✅ トークン登録: {token} (合計: {len(_device_tokens)}件)")
-    else:
-        print(f"⚠️  無効なExpoトークン: {token}")
+
+def register_token(token: str) -> bool:
+    """APNs デバイストークンをストアに登録する。登録できたら True"""
+    normalized = token.strip().replace(" ", "").replace("<", "").replace(">", "")
+    if _HEX_TOKEN_RE.match(normalized):
+        _device_tokens.add(normalized)
+        print(f"✅ APNsトークン登録: {normalized[:8]}… (合計: {len(_device_tokens)}件)")
+        return True
+    print(f"⚠️  無効なAPNsトークン（16進64桁以上が必要）: {token[:16]}…")
+    return False
+
+
+def remove_tokens(tokens: list[str]) -> None:
+    """無効になったトークンをストアから削除する"""
+    for t in tokens:
+        _device_tokens.discard(t)
+    if tokens:
+        print(f"🗑️  無効トークンを削除: {len(tokens)}件 (残り: {len(_device_tokens)}件)")
 
 
 def get_tokens() -> list[str]:
@@ -36,66 +55,27 @@ async def send_push_notification(
     incident_id: str | None = None,
     email_body: str | None = None,
 ) -> PushResult:
-    """登録済みの全デバイスにPush通知を送信する"""
+    """登録済みの全デバイスに APNs 経由で Push 通知を送信する"""
     tokens = get_tokens()
-    result = PushResult()
-
     if not tokens:
         print("⚠️  送信対象のデバイストークンがありません")
-        result.errors.append("No registered devices")
-        return result
+        return PushResult(errors=["No registered devices"])
 
-    # Expoのペイロード形式
-    messages = [
-        {
-            "to": token,
-            "sound": "default",
-            "title": title,
-            "body": body,
-            "badge": 1,
-            "priority": "high" if severity == "high" else "normal",
-            "data": {
-                "incidentId": incident_id or str(int(time.time() * 1000)),
-                "severity": severity,
-                "emailBody": email_body or body,
-                "title": title,
-                "body": body,
-            },
-        }
-        for token in tokens
-    ]
+    apns_result = await send_to_tokens(
+        tokens=tokens,
+        title=title,
+        body=body,
+        severity=severity,
+        incident_id=incident_id,
+        email_body=email_body,
+    )
 
-    # Expoは1リクエスト100件まで → チャンク送信
-    chunk_size = 100
-    chunks = [messages[i : i + chunk_size] for i in range(0, len(messages), chunk_size)]
+    # APNs が無効と判定したトークンはストアから除去
+    if apns_result.invalid_tokens:
+        remove_tokens(apns_result.invalid_tokens)
 
-    async with httpx.AsyncClient(timeout=30) as client:
-        for chunk in chunks:
-            try:
-                resp = await client.post(
-                    EXPO_PUSH_URL,
-                    json=chunk,
-                    headers={
-                        "Accept": "application/json",
-                        "Content-Type": "application/json",
-                    },
-                )
-                resp.raise_for_status()
-                data = resp.json()
-
-                for ticket in data.get("data", []):
-                    if ticket.get("status") == "ok":
-                        result.success += 1
-                    else:
-                        result.failed += 1
-                        msg = ticket.get("message", "Unknown error")
-                        result.errors.append(msg)
-                        print(f"Push送信エラー: {msg}")
-
-            except httpx.HTTPError as e:
-                result.failed += len(chunk)
-                result.errors.append(str(e))
-                print(f"チャンク送信失敗: {e}")
-
-    print(f"📨 Push通知送信完了: 成功{result.success}件 / 失敗{result.failed}件")
-    return result
+    return PushResult(
+        success=apns_result.success,
+        failed=apns_result.failed,
+        errors=apns_result.errors,
+    )

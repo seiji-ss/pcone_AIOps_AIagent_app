@@ -8,5 +8,9 @@ __pycache__/
 node_modules/
 .expo/
 
+# APNs 認証キー（.p8 は絶対にコミットしない）
+secrets/
+*.p8
+
 # その他
 .DS_Store

@@ -7,11 +7,15 @@ router = APIRouter()
 
 @router.post("", response_model=DeviceTokenResponse, status_code=201)
 async def register_device(request: DeviceTokenRequest) -> DeviceTokenResponse:
-    """Expo Push Token をサーバーに登録する"""
+    """APNs デバイストークン（16進）をサーバーに登録する"""
     if not request.token:
         raise HTTPException(status_code=400, detail="token is required")
 
-    register_token(request.token)
+    if not register_token(request.token):
+        raise HTTPException(
+            status_code=400,
+            detail="invalid APNs device token (16進64桁以上が必要)",
+        )
 
     return DeviceTokenResponse(
         message="デバイストークンを登録しました",

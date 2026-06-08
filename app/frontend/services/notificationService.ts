@@ -36,11 +36,15 @@ export async function registerForPushNotifications(): Promise<string | null> {
     return null;
   }
 
-  // Expo Push Token 取得（APNs/FCMをExpo経由で利用）
-  const tokenData = await Notifications.getExpoPushTokenAsync({
-    projectId: process.env.EXPO_PUBLIC_PROJECT_ID,
-  });
-  const token = tokenData.data;
+  // ネイティブのデバイスPushトークンを取得（iOS = APNsトークン）。
+  // Expo Push Service を経由せず、バックエンドから APNs へ直接配信する方式。
+  // ※ Expo Go では取得できないため、development build（実機）が必須。
+  const tokenData = await Notifications.getDevicePushTokenAsync();
+  if (tokenData.type !== 'ios') {
+    console.warn(`このビルドはAPNs方式（iOS）専用です: type=${tokenData.type}`);
+  }
+  // iOSではAPNsトークンが16進文字列で返る
+  const token = tokenData.data as string;
 
   // iOSはAndroidチャンネル設定不要だが、Android用に設定
   if (Platform.OS === 'android') {
