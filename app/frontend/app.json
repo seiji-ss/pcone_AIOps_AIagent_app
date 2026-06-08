@@ -9,17 +9,16 @@
       "android"
     ],
     "ios": {
-      "bundleIdentifier": "com.yourcompany.customersupport",
+      "bundleIdentifier": "jp.co.nttpc.pcone.aiops.aiagent",
       "supportsTablet": false
     },
     "android": {
-      "package": "com.yourcompany.customersupport"
+      "package": "jp.co.nttpc.pcone.aiops.aiagent"
     },
     "plugins": [
       [
         "expo-notifications",
         {
-          "icon": "./assets/notification-icon.png",
           "color": "#2563EB",
           "sounds": [],
           "mode": "production"
