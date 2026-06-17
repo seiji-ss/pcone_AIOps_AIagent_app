@@ -1,6 +1,8 @@
 # credentials (秘密情報。絶対にコミットしない)
 credentials/
+credentials.json
 *.p12
+*.p8
 *.mobileprovision
 
 # expo
