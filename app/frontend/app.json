@@ -10,7 +10,10 @@
     ],
     "ios": {
       "bundleIdentifier": "jp.co.nttpc.pcone.aiops.aiagent",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "jp.co.nttpc.pcone.aiops.aiagent"
@@ -28,8 +31,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "YOUR_EAS_PROJECT_ID"
+        "projectId": "85edd62a-785c-4edc-af8c-b61608c3da37"
       }
-    }
+    },
+    "owner": "seiji_aiops"
   }
 }

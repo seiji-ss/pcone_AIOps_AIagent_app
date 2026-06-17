@@ -1,0 +1,14 @@
+# credentials (秘密情報。絶対にコミットしない)
+credentials/
+*.p12
+*.mobileprovision
+
+# expo
+.expo/
+dist/
+web-build/
+
+# misc
+.DS_Store
+*.log
+.env
