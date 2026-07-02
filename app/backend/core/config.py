@@ -2,8 +2,10 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Bedrock API キー（短期・長期どちらでも可）
-    bedrock_api_key: str
+    # Bedrock API キー（= boto3 の aws_session_token として使用）。
+    # 未設定なら None となり、boto3 が ~/.aws/credentials / IAMロール等の
+    # 標準クレデンシャルチェーンで認証する。push通知検証時は不要。
+    bedrock_api_key: str | None = None
     #aws_access_key_id: str
     #aws_secret_access_key: str
 
@@ -20,6 +22,10 @@ class Settings(BaseSettings):
     apns_team_id: str | None = None       # Apple Developer の Team ID（10桁）
     apns_bundle_id: str = "com.yourcompany.customersupport"  # apns-topic（アプリのBundle ID）
     apns_use_sandbox: bool = True         # 開発ビルド=True / 本番・TestFlight=False
+    # 社内TLSインスペクション(MITMプロキシ)下で APNs への HTTPS が
+    # CERTIFICATE_VERIFY_FAILED になる場合に false にして検証を無効化する。
+    # ⚠️ 開発・検証用の回避策。本番では true（または社内CAバンドルを使用）。
+    apns_verify_ssl: bool = True
 
     class Config:
         env_file = ".env"

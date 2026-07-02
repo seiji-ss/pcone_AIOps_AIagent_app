@@ -137,7 +137,10 @@ async def send_to_tokens(
     }
 
     # HTTP/2 で1コネクションを使い回し、各デバイスへ送信
-    async with httpx.AsyncClient(http2=True, base_url=base, timeout=30) as client:
+    # verify=False は社内MITMプロキシ回避用（settings.apns_verify_ssl で切替）
+    async with httpx.AsyncClient(
+        http2=True, base_url=base, timeout=30, verify=settings.apns_verify_ssl
+    ) as client:
         for token in tokens:
             try:
                 resp = await client.post(
