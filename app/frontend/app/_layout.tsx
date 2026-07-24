@@ -39,8 +39,8 @@ export const notificationStore: {
 
 export default function RootLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
-  const notificationListener = useRef<EventSubscription>();
-  const responseListener = useRef<EventSubscription>();
+  const notificationListener = useRef<EventSubscription | undefined>(undefined);
+  const responseListener = useRef<EventSubscription | undefined>(undefined);
 
   useEffect(() => {
     // Push通知の権限取得 & APNsデバイストークン登録
