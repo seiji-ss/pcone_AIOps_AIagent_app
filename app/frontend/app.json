@@ -8,6 +8,7 @@
       "ios",
       "android"
     ],
+    "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "jp.co.nttpc.pcone.aiops.aiagent",
       "supportsTablet": false,
