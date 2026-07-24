@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import * as Notifications from 'expo-notifications';
-import { Subscription } from 'expo-modules-core';
+import { EventSubscription } from 'expo-modules-core';
 import { Ionicons } from '@expo/vector-icons';
 import { registerForPushNotifications, parseNotificationData } from '../services/notificationService';
 import { IncidentNotification } from '../types';
@@ -39,8 +39,8 @@ export const notificationStore: {
 
 export default function RootLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
-  const notificationListener = useRef<Subscription>();
-  const responseListener = useRef<Subscription>();
+  const notificationListener = useRef<EventSubscription>();
+  const responseListener = useRef<EventSubscription>();
 
   useEffect(() => {
     // Push通知の権限取得 & APNsデバイストークン登録
