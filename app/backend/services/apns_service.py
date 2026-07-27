@@ -88,7 +88,14 @@ def _build_payload(
     incident_id: str,
     email_body: str,
 ) -> dict:
-    """APNs ペイロード（aps + カスタムデータ）を構築する"""
+    """APNs ペイロード（aps + カスタムデータ）を構築する
+
+    ⚠️ カスタムデータは必ずトップレベルの ``body`` キー（オブジェクト）に入れること。
+    iOS の expo-notifications はリモート通知の ``content.data`` に
+    ``userInfo["body"]`` だけを渡す仕様のため（EXNotificationSerializer.m 参照）。
+    兄弟キーとして置くとアプリ側の parseNotificationData から参照できず、
+    severity 等が既定値（normal）にフォールバックしてしまう。
+    """
     return {
         "aps": {
             "alert": {"title": title, "body": body},
@@ -97,12 +104,15 @@ def _build_payload(
             # alert を即時表示。重要なインシデントは割り込み可
             "interruption-level": "time-sensitive" if severity == "high" else "active",
         },
-        # アプリ側 parseNotificationData が参照するカスタムフィールド
-        "incidentId": incident_id,
-        "severity": severity,
-        "emailBody": email_body,
-        "title": title,
-        "body": body,
+        # アプリ側 parseNotificationData が参照するカスタムフィールド。
+        # expo-notifications(iOS) が content.data として取り出すのはこの "body" 配下のみ。
+        "body": {
+            "incidentId": incident_id,
+            "severity": severity,
+            "emailBody": email_body,
+            "title": title,
+            "body": body,
+        },
     }
 
 
